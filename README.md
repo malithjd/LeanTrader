@@ -116,8 +116,10 @@ flags are recomputed with the same rules as every other source.
 
 - `python news.py build` includes these files automatically.
 - `python news.py add-external` merges them into an existing `news_clean.csv` without the raw
-  caches. No existing row is dropped or edited. Only `keep` can change, where a new article
-  outranks an old one under the daily cap: that happened to 1 row, an off-topic LLY FNSPID item.
+  caches. External rows never displace core rows: every FNSPID, Massive and Alpaca row keeps
+  exactly the `keep` and `dup_group` it has without external data. External rows only fill
+  free daily-cap slots, and a repeat of a core story joins that story's group. So teacher labels,
+  FinBERT scores and anything else built on the core corpus stay valid when external rows are added.
 - **Result:** all 179 ticker-years now have at least 10 kept articles (median 12, minimum 10),
   and 7,736 of the 8,333 new rows are kept. That's still thin next to about 400 for a normal
   ticker-year, so a 10-article year doesn't mean year-round coverage.
