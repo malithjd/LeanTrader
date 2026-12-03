@@ -631,6 +631,29 @@ def tidy(df: pd.DataFrame, universe: pd.DataFrame) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- build
 def add_dup_groups(df: pd.DataFrame) -> pd.DataFrame:
+    """Core sources are grouped among themselves exactly as without external rows. An external
+    row that repeats a core story (same ticker + headline within 48 h of the core group's first
+    copy) joins that core group and is never its first copy, so external rows can't change any
+    core row's dup_group or keep. External-only stories are grouped among themselves."""
+    ext = is_external(df["source"])
+    core = group_repeats(df[~ext])
+    if not ext.any():
+        return core
+    extra = group_repeats(df[ext])
+    firsts = extra[extra["is_first"]].reset_index()
+    anchors = core[core["is_first"]][["ticker", "norm_title", "published", "dup_group"]]
+    m = firsts.merge(anchors, on=["ticker", "norm_title"], suffixes=("", "_core"))
+    m = m[(m["published"] - m["published_core"]).abs() <= DEDUP_WINDOW]
+    m = m.sort_values("published_core").drop_duplicates("dup_group")   # one core story each
+    to_core = dict(zip(m["dup_group"], m["dup_group_core"]))
+    hit = extra["dup_group"].isin(to_core)
+    extra.loc[hit, "dup_group"] = extra.loc[hit, "dup_group"].map(to_core)
+    extra.loc[hit, "is_first"] = False
+    return pd.concat([core, extra])
+
+
+def group_repeats(df: pd.DataFrame) -> pd.DataFrame:
+    """Same ticker + normalised headline within 48 h of the group's first copy = one story."""
     df = df.sort_values(["ticker", "norm_title", "published", "news_id"]).copy()
     groups, key, anchor_t, anchor_id = [], None, None, None
     for t, nt, pub, nid in zip(df["ticker"], df["norm_title"], df["published"], df["news_id"]):
@@ -703,9 +726,12 @@ def finalize(df: pd.DataFrame, uni: pd.DataFrame) -> None:
     df["norm_title"] = df["title"].map(normalize_title)
     df = add_dup_groups(df)
 
+    # Daily cap: core sources fill the 5 slots first, in their usual order; external rows only
+    # take slots core rows leave free, so they never push a core row out.
+    df["is_ext"] = is_external(df["source"]).astype(int)
     cand = df[df["relevant"] & df["is_first"]].sort_values(
-        ["ticker", "decision_date", "in_title", "published", "news_id"],
-        ascending=[True, True, False, True, True])
+        ["ticker", "decision_date", "is_ext", "in_title", "published", "news_id"],
+        ascending=[True, True, True, False, True, True])
     df["keep"] = 0
     df.loc[cand.groupby(["ticker", "decision_date"]).head(DAILY_CAP).index, "keep"] = 1
 
