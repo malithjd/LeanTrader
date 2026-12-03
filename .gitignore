@@ -1,5 +1,7 @@
 # Data is shared through the team folder, never committed
 data/
+# Model weights (LoRA adapters from qlora_finetune.py) live on Hugging Face Hub / the team Drive
+adapters/
 # Python
 __pycache__/
 *.pyc
