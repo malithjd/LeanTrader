@@ -10,7 +10,7 @@ Supported models (pass with --model):
     llama32_3b_zs    meta-llama/Llama-3.2-3B-Instruct          zero-shot baseline
     llama32_3b_ft    Llama-3.2-3B-Instruct + LoRA adapter      Bereket's fine-tune
     gpt_oss_20b      openai/gpt-oss-20b                        benchmark zero-shot
-    olmo3_7b_think   allenai/OLMo-3-1125-7B-Think              benchmark zero-shot
+    olmo3_7b_think   allenai/Olmo-3-7B-Think                   benchmark zero-shot
     qwen_tiny        Qwen/Qwen2.5-0.5B-Instruct                for the smoke test only
 
 Notes:
@@ -80,7 +80,7 @@ MODEL_IDS = {
     "llama32_3b_zs":   "meta-llama/Llama-3.2-3B-Instruct",
     "llama32_3b_ft":   "meta-llama/Llama-3.2-3B-Instruct",    # + --adapter
     "gpt_oss_20b":     "openai/gpt-oss-20b",
-    "olmo3_7b_think":  "allenai/OLMo-3-1125-7B-Think",
+    "olmo3_7b_think":  "allenai/Olmo-3-7B-Think",
     "qwen_tiny":       "Qwen/Qwen2.5-0.5B-Instruct",          # smoke test only
 }
 
@@ -472,6 +472,8 @@ if __name__ == "__main__":
     ap.add_argument("--limit", type=int, help="Score only this many rows (smoke test)")
     ap.add_argument("--max-new-tokens", type=int,
                     help=f"default: per model (MODEL_SETTINGS), else {DEFAULT_MAX_NEW_TOKENS}")
+    ap.add_argument("--input", type=Path, default=IN_PATH,
+                    help="news file to score (default: data/interim/news_clean.csv)")
     ap.add_argument("--output", type=Path, default=OUT_PATH,
                     help="Scores CSV (default: data/interim/news_scores.csv)")
     ap.add_argument("--backend", choices=["transformers", "vllm"], default="transformers")
@@ -488,4 +490,4 @@ if __name__ == "__main__":
         sys.exit("--adapter is required for llama32_3b_ft")
     score(a.model, a.limit, a.output, a.adapter, a.max_new_tokens, a.dry_run, a.base_path,
           backend_name=a.backend, load_4bit=a.load_4bit, eval_set=a.eval_set,
-          gpu_hourly_usd=a.gpu_hourly_usd)
+          gpu_hourly_usd=a.gpu_hourly_usd, in_path=a.input)
