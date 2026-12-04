@@ -67,7 +67,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from news_prompt import STUDENT_SCHEMA, SYSTEM_PROMPT, format_input, parse_labels
+from news_prompt import SYSTEM_PROMPT, format_input, parse_labels
 
 ROOT = Path(__file__).resolve().parent
 IN_PATH = ROOT / "data" / "interim" / "news_clean.csv"
@@ -176,9 +176,12 @@ def _user_message(row) -> str:
     return format_input(row.ticker, row.company, row.title, row.summary)
 
 
+# Show the object's shape with curly braces. The old hint listed the field names as a JSON
+# list ["relevant", ...], and Llama 3.2 3B copied the square brackets (76% invalid replies).
 SCHEMA_HINT = (
-    "Reply with ONE JSON object only, no prose, matching exactly these fields: "
-    + json.dumps(STUDENT_SCHEMA["required"])
+    "Reply with ONE JSON object only, no prose, in exactly this form: "
+    '{"relevant": true or false, "event_type": "<one of the categories above>", '
+    '"sentiment": <number from -1 to 1>, "confidence": <number from 0 to 1>}'
 )
 _DECODER = json.JSONDecoder()
 
