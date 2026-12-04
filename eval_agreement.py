@@ -6,7 +6,17 @@ Reads:
     data/interim/teacher_labels.csv   (ground truth, from Nati)
     data/interim/news_scores.csv      (model predictions, filtered by --model)
 
-Writes a one-row summary to stdout plus (optionally) appends to eval_agreement.csv.
+Writes a one-row summary to stdout and to eval_agreement.csv (one row per model and
+split; a rerun replaces that row).
+
+Columns: model, split, n, valid_json, sentiment_pearson, sentiment_pearson_relevant,
+event_f1, relevance_accuracy.
+    sentiment_pearson           over all rows of the split (the spec's number)
+    sentiment_pearson_relevant  only rows the teacher marked relevant; the teacher gives
+                                ~0 sentiment to off-topic rows, so this one shows how well
+                                the model reads tone when the article is about the company
+    FinBERT only scores sentiment (spec: event_type empty, relevant = 1 always), so its
+    event_f1 and relevance_accuracy are left empty instead of reported as 0 / base rate.
 
 Usage:
     python eval_agreement.py --model llama32_3b_ft --split check
@@ -20,6 +30,8 @@ import math
 from pathlib import Path
 
 import pandas as pd
+
+SENTIMENT_ONLY = {"finbert"}  # models that output sentiment and confidence only
 
 
 def pearson(a: pd.Series, b: pd.Series) -> float:
@@ -71,31 +83,40 @@ def main():
     n = len(m)
     valid = m["valid_json"].mean() if "valid_json" in m.columns else float("nan")
     sent_r = pearson(m["sentiment_true"], m["sentiment_pred"])
-    rel_acc = float((m["relevant_true"] == m["relevant_pred"]).mean()) \
-        if "relevant_true" in m.columns and "relevant_pred" in m.columns else float("nan")
-    if "event_type_true" in m.columns and "event_type_pred" in m.columns:
-        all_events = sorted(set(m["event_type_true"].dropna().unique())
-                            | set(m["event_type_pred"].dropna().unique()))
-        evt_f1 = macro_f1(m["event_type_true"].fillna(""), m["event_type_pred"].fillna(""), all_events)
+    rel = m[m["relevant_true"] == 1]
+    sent_r_rel = pearson(rel["sentiment_true"], rel["sentiment_pred"])
+    if args.model in SENTIMENT_ONLY:
+        rel_acc = evt_f1 = float("nan")
     else:
-        evt_f1 = float("nan")
+        rel_acc = float((m["relevant_true"] == m["relevant_pred"]).mean())
+        true_evt = m["event_type_true"].astype("string").fillna("")
+        pred_evt = m["event_type_pred"].astype("string").fillna("")
+        all_events = sorted((set(true_evt) | set(pred_evt)) - {""})
+        evt_f1 = macro_f1(true_evt, pred_evt, all_events)
 
     print(f"=== {args.model}  on split={args.split}  (n={n}) ===")
     print(f"  Valid-JSON share            : {valid:.3f}")
     print(f"  Sentiment Pearson (spec ≥.80): {sent_r:+.3f}")
-    print(f"  Event-type macro F1 (spec ≥.70): {evt_f1:.3f}")
-    print(f"  Relevance accuracy           : {rel_acc:.3f}")
+    print(f"    ... teacher-relevant rows  : {sent_r_rel:+.3f}  (n={len(rel)})")
+    na = "  (not scored by this model)" if args.model in SENTIMENT_ONLY else ""
+    print(f"  Event-type macro F1 (spec ≥.70): {evt_f1:.3f}{na}")
+    print(f"  Relevance accuracy           : {rel_acc:.3f}{na}")
 
     row = pd.DataFrame([{
         "model": args.model, "split": args.split, "n": n,
         "valid_json": round(valid, 4),
         "sentiment_pearson": round(sent_r, 4),
+        "sentiment_pearson_relevant": round(sent_r_rel, 4),
         "event_f1": round(evt_f1, 4),
         "relevance_accuracy": round(rel_acc, 4),
     }])
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    row.to_csv(args.out, mode="a", header=not args.out.exists(), index=False)
-    print(f"\nAppended to {args.out}")
+    if args.out.exists():  # replace this model + split's row; keep the others
+        old = pd.read_csv(args.out)
+        old = old[~((old["model"] == args.model) & (old["split"] == args.split))]
+        row = pd.concat([old, row], ignore_index=True)[row.columns]
+    row.to_csv(args.out, index=False)
+    print(f"\nWrote {args.out}")
 
 
 if __name__ == "__main__":

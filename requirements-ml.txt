@@ -13,3 +13,6 @@ trl>=0.12
 bitsandbytes>=0.43
 accelerate>=0.31
 datasets>=2.19
+# Batched scoring for the thinking benchmarks (score_news.py --backend vllm), CUDA only.
+# 0.11 is the first release with Olmo 3; raise to the version used on the GPU run (pip show vllm).
+vllm>=0.11
