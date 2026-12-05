@@ -12,6 +12,10 @@ Steps
     5. --drop-covid: also the robustness run for every variant
     6. compare.py: news vs baseline Rank IC with 95% intervals
 
+Test-only readers (walkforward.TEST_SWAP; decided Dec 4, 2026, see docs/decisions.md):
+    gpt-oss-20B scored only Jan 2025 on, so it gets no variant of its own. With --test,
+    each ranker also runs once with --news-model llama32_3b_ft --swap-news gpt_oss_20b.
+
 Usage:
     python run_pipeline.py                     # validation, every variant
     python run_pipeline.py --skip-gru          # LightGBM only (fast)
@@ -27,7 +31,7 @@ import sys
 
 import pandas as pd
 
-from walkforward import INTERIM, ROOT, run_gate
+from walkforward import INTERIM, ROOT, TEST_SWAP, run_gate
 
 
 def sh(*args: str) -> None:
@@ -56,8 +60,11 @@ def main() -> None:
     sh("merge.py")
     run_gate()
 
-    models = news_models()
-    print(f"News models in news_daily.csv: {models or 'none (baseline only)'}")
+    found = news_models()
+    models = [m for m in found if m not in TEST_SWAP]  # rankers train only on these
+    swaps = [(TEST_SWAP[m], m) for m in found if m in TEST_SWAP and TEST_SWAP[m] in models]
+    print(f"News models in news_daily.csv: {found or 'none (baseline only)'}")
+    print(f"Ranker variants: base + {models}; test-time swaps: {swaps if args.test else 'none (test run only)'}")
     rankers = [["rank_lgbm.py"]]
     if not args.skip_gru:
         rankers.append(["rank_gru.py", "--cell", "gru"])
@@ -70,6 +77,9 @@ def main() -> None:
             sh(*script, "--skip-gate", *news, *extra)
             if args.drop_covid:
                 sh(*script, "--skip-gate", "--drop-covid", *news, *extra)
+        if args.test:
+            for trained, reader in swaps:
+                sh(*script, "--skip-gate", "--news-model", trained, "--swap-news", reader, "--test")
     sh("compare.py", *extra)
 
 

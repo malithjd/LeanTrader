@@ -21,6 +21,10 @@ Training per fold
 Usage (same flags as rank_lgbm.py):
     python rank_gru.py [--news-model finbert] [--drop-covid] [--test]
     python rank_gru.py --cell lstm          # LSTM comparison, same setup
+    python rank_gru.py --test --news-model llama32_3b_ft --swap-news gpt_oss_20b
+        trains exactly the fine-tuned 3B ranker, then predicts with gpt-oss-20B's news
+        columns from 2025 on, scaled with the same training statistics. Saved as
+        variant swap+gpt_oss_20b. Why: walkforward.py, docs/decisions.md.
 """
 
 from __future__ import annotations
@@ -37,8 +41,8 @@ from torch import nn
 
 from evaluate import evaluate_and_save
 from metrics import daily_ic
-from walkforward import (PURGE_DAYS, RESULTS, TARGET, TEST_YEARS, VAL_YEARS, feature_cols, load_table,
-                         make_folds, run_gate, variant_name)
+from walkforward import (PURGE_DAYS, RESULTS, TARGET, TEST_YEARS, VAL_YEARS, check_swap, check_trainable,
+                         feature_cols, load_table, make_folds, run_gate, swap_news, variant_name)
 
 MODEL = "gru"
 WINDOW = 60
@@ -110,8 +114,13 @@ class Panel:
         clipped = np.clip(tr, lo, hi)
         mu, sd = np.nanmean(clipped, axis=0), np.nanstd(clipped, axis=0)
         sd = np.where(sd > 0, sd, 1.0)
-        X = (np.clip(self.raw, lo, hi) - mu) / sd
-        self.X = np.nan_to_num(X, nan=0.0).astype(np.float32)
+        self.scale = (lo, hi, mu, sd)
+        self.X = self.transform(self.raw)
+
+    def transform(self, raw: np.ndarray) -> np.ndarray:
+        """Clip + z-score raw with the statistics fit_scaler saved (training dates only)."""
+        lo, hi, mu, sd = self.scale
+        return np.nan_to_num((np.clip(raw, lo, hi) - mu) / sd, nan=0.0).astype(np.float32)
 
     def batch(self, day_idx: list[int], need_label: bool):
         """Windows for every scoreable stock on each day: x [n, WINDOW, F], y [n], day id [n]."""
@@ -203,17 +212,22 @@ def _labels(panel, day_idx) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["date", "ticker", TARGET])
 
 
-def fit_predict(panel, table, fold, cfg, dev) -> pd.DataFrame:
+def fit_predict(panel, table, fold, cfg, dev, swap_panel=None) -> pd.DataFrame:
+    """Train on panel; predict from swap_panel when given (same grid, swapped news columns)."""
     train_dates = list(fold.train_dates)
     inner_val = train_dates[-INNER_VAL_DAYS:]
     inner_train = train_dates[:-(INNER_VAL_DAYS + PURGE_DAYS)]
     panel.fit_scaler(np.array([panel.index[d] for d in inner_train]))
     tr, va, pr = _days(panel, inner_train), _days(panel, inner_val), _days(panel, fold.pred_dates)
     val_labels = _labels(panel, va)
+    pred_panel = panel
+    if swap_panel is not None:
+        swap_panel.X = panel.transform(swap_panel.raw)  # the trained ranker's own scaling
+        pred_panel = swap_panel
     scores = []
     for seed in SEEDS:
         model, _ = train_one(panel, tr, va, val_labels, cfg, seed, dev)
-        s = _predict(model, panel, pr, dev).set_index(["date", "ticker"])["score"]
+        s = _predict(model, pred_panel, pr, dev).set_index(["date", "ticker"])["score"]
         scores.append(s.groupby(level=0).rank(pct=True))  # put seeds on one scale before averaging
     score = pd.concat(scores, axis=1).mean(axis=1).rename("score").reset_index()
     keep = table[table["date"].isin(set(fold.pred_dates))][["date", "ticker", "sector", TARGET]]
@@ -222,8 +236,8 @@ def fit_predict(panel, table, fold, cfg, dev) -> pd.DataFrame:
     return out[["date", "ticker", "sector", "fold", "score", TARGET]]
 
 
-def run_folds(panel, table, folds, cfg, dev) -> pd.DataFrame:
-    return pd.concat([fit_predict(panel, table, f, cfg, dev) for f in folds], ignore_index=True)
+def run_folds(panel, table, folds, cfg, dev, swap_panel=None) -> pd.DataFrame:
+    return pd.concat([fit_predict(panel, table, f, cfg, dev, swap_panel) for f in folds], ignore_index=True)
 
 
 def main() -> None:
@@ -233,8 +247,12 @@ def main() -> None:
     ap.add_argument("--test", action="store_true")
     ap.add_argument("--skip-gate", action="store_true")
     ap.add_argument("--cell", choices=list(CELLS), default=MODEL, help="gru (main) or lstm (comparison)")
+    ap.add_argument("--swap-news", default=None,
+                    help="test only: predict with this test-only reader's news (walkforward.TEST_SWAP)")
     args = ap.parse_args()
 
+    check_trainable(args.news_model)
+    check_swap(args.news_model, args.swap_news, args.test)
     if not args.skip_gate:
         run_gate()
     name = args.cell
@@ -242,6 +260,9 @@ def main() -> None:
     feats = feature_cols(args.news_model)
     table = load_table(args.news_model)
     panel = Panel(table, feats)
+    swap_panel = Panel(swap_news(table, load_table(args.swap_news)), feats) if args.swap_news else None
+    if swap_panel is not None:
+        assert swap_panel.dates == panel.dates and swap_panel.tickers == panel.tickers
     dev = device()
     run = "nocovid" if args.drop_covid else "main"
     cfg_path = RESULTS / "configs" / f"{name}_{variant}.json"
@@ -252,7 +273,8 @@ def main() -> None:
             raise SystemExit(f"{cfg_path} not found: tune first (python rank_gru.py --cell {name})")
         cfg = {**json.loads(cfg_path.read_text()), "cell": name}
         years, allow = (TEST_YEARS, True) if args.test else (VAL_YEARS, False)
-        preds = run_folds(panel, table, make_folds(table["date"], years, args.drop_covid, allow), cfg, dev)
+        preds = run_folds(panel, table, make_folds(table["date"], years, args.drop_covid, allow), cfg, dev,
+                          swap_panel)
         stage = "test" if args.test else "val"
     else:
         folds = make_folds(table["date"], VAL_YEARS)
@@ -275,6 +297,7 @@ def main() -> None:
         print(f"Best config: {best[1]} (mean fold IC {best[0]:+.4f})")
         preds, stage = best[2], "val"
 
+    variant = variant_name(args.news_model, args.swap_news)  # the name results are saved under
     out = evaluate_and_save(preds, stage, name, variant, run)
     print(out["ic"].round(4).to_string(index=False))
     print(out["portfolio"].round(4).to_string(index=False))

@@ -14,6 +14,14 @@ are dropped from that fold's training rows.
 
 COVID-drop run (robustness): drop_covid=True removes Feb 1 - Jun 30 2020 from
 training rows only; predictions still cover every day of the fold.
+
+Test-only news readers (decided Dec 4, 2026, MJ; see docs/decisions.md): gpt-oss-20B
+scored only the test-period news (Jan 2025 on), as the spec's stretch item says. A
+ranker trained on it would learn from 2018-2024 with no gpt-oss news at all, so its
+result would measure the setup, not the reader. Instead, TEST_SWAP maps each test-only
+reader to the ranker it is swapped into: that ranker is trained exactly as in its own
+variant, and at prediction time its news columns come from the test-only reader
+(swap_news). Training on a test-only reader is refused (check_trainable).
 """
 
 from __future__ import annotations
@@ -42,16 +50,61 @@ COVID_DROP = ("2020-02-01", "2020-06-30")
 BASE_FEATURES = [*FACTOR_COLS, *SEC_COLS]  # factors + SEC: the baseline
 NEWS_FEATURES = list(NEWS_COLS)
 
+# Test-only news reader -> the news model whose trained ranker it is swapped into.
+TEST_SWAP = {"gpt_oss_20b": "llama32_3b_ft"}
 
-def feature_cols(news_model: str | None) -> list[str]:
-    """Baseline features, plus the news block when a news model is named."""
-    cols = BASE_FEATURES + (NEWS_FEATURES if news_model else [])
+
+def feature_cols(news_model: str | None, no_sec: bool = False) -> list[str]:
+    """Baseline features, plus the news block when a news model is named.
+    no_sec: price factors only (the post-hoc "prices" ablation; docs/decisions.md)."""
+    if no_sec and news_model:
+        raise SystemExit("--no-sec is the prices-only ablation: it takes no --news-model")
+    base = list(FACTOR_COLS) if no_sec else BASE_FEATURES
+    cols = base + (NEWS_FEATURES if news_model else [])
     assert not set(cols) & set(LABEL_COLS), "a label column slipped into the features"
     return cols
 
 
-def variant_name(news_model: str | None) -> str:
+def variant_name(news_model: str | None, swap_news: str | None = None, no_sec: bool = False) -> str:
+    """base, base+<news model>, swap+<test-only reader> (the swap run's own name), or
+    prices (price factors only, no SEC: the post-hoc ablation)."""
+    if no_sec:
+        return "prices"
+    if swap_news:
+        return f"swap+{swap_news}"
     return f"base+{news_model}" if news_model else "base"
+
+
+def check_trainable(news_model: str | None) -> None:
+    """Refuse to train a ranker on a test-only reader (it has no news before TEST_START)."""
+    if news_model in TEST_SWAP:
+        raise SystemExit(f"{news_model} scored only news from {TEST_START} on, so no ranker trains on it. "
+                         f"Use --test --news-model {TEST_SWAP[news_model]} --swap-news {news_model}.")
+
+
+def check_swap(news_model: str | None, swap_news: str | None, test: bool) -> None:
+    """--swap-news is only for the test run, and only into the ranker TEST_SWAP names."""
+    if swap_news is None:
+        return
+    if not test:
+        raise SystemExit("--swap-news is only for the single test run (--test)")
+    if TEST_SWAP.get(swap_news) != news_model:
+        raise SystemExit(f"--swap-news {swap_news} goes with --news-model {TEST_SWAP.get(swap_news)}")
+
+
+def swap_news(train_table: pd.DataFrame, swap_table: pd.DataFrame,
+              start: str = TEST_START) -> pd.DataFrame:
+    """The table a swapped ranker predicts on: train_table, with its news columns from
+    swap_table on dates >= start. Earlier dates keep the training reader's news, so a
+    60-day window that reaches back before start still has news in it (GRU/LSTM)."""
+    a = train_table.sort_values(["date", "ticker"]).reset_index(drop=True)
+    b = swap_table.sort_values(["date", "ticker"]).reset_index(drop=True)
+    if not a[["date", "ticker"]].equals(b[["date", "ticker"]]):
+        raise ValueError("swap_news: the two tables must cover the same (date, ticker) rows")
+    out = a.copy()
+    late = out["date"].astype(str) >= start
+    out.loc[late, NEWS_FEATURES] = b.loc[late, NEWS_FEATURES].to_numpy()
+    return out
 
 
 @dataclass(frozen=True)
