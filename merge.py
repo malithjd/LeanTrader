@@ -44,11 +44,11 @@ SEC_COLS = ["has_8k", "i_202", "i_502", "i_101", "i_201", "i_701", "i_801", "has
             "days_since_202", "days_since_8k", "n_8k_20d", "post_earn_5d"]
 SEC_CAP_COLS = ["days_since_202", "days_since_8k"]  # missing means "none in 90 days"
 SEC_CAP = 90
-NEWS_COUNT_COLS = ["has_news", "n_news", "n_pos", "n_neg",
+NEWS_COUNT_COLS = ["has_news", "is_news_available", "n_news", "n_pos", "n_neg",
                    "evt_earnings", "evt_guidance", "evt_analyst", "evt_mna",
                    "evt_legal", "evt_management", "evt_capital"]
 NEWS_SENT_COLS = ["sent_mean", "sent_conf_wtd", "sent_extreme", "sent_mean_5d"]
-NEWS_COLS = ["has_news", "n_news", "sent_mean", "sent_conf_wtd", "sent_extreme", "n_pos", "n_neg",
+NEWS_COLS = ["has_news", "is_news_available", "n_news", "sent_mean", "sent_conf_wtd", "sent_extreme", "n_pos", "n_neg",
              "sent_mean_5d", "evt_earnings", "evt_guidance", "evt_analyst", "evt_mna",
              "evt_legal", "evt_management", "evt_capital"]  # spec order
 
