@@ -231,3 +231,13 @@ def test_test_only_reader_never_trains():
             check_swap("finbert", reader, test=True)  # only into the ranker TEST_SWAP names
         check_swap(trained, reader, test=True)
     check_trainable("llama32_3b_ft")
+
+
+def test_prices_only_ablation_drops_sec():
+    from walkforward import SEC_COLS, variant_name
+    from factors import FACTOR_COLS
+    assert feature_cols(None, no_sec=True) == list(FACTOR_COLS)
+    assert not set(feature_cols(None, no_sec=True)) & set(SEC_COLS)
+    assert variant_name(None, no_sec=True) == "prices"
+    with pytest.raises(SystemExit):
+        feature_cols("llama32_3b_ft", no_sec=True)

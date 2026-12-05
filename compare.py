@@ -48,6 +48,9 @@ def compare(stage: str) -> pd.DataFrame:
                 continue
             d = ic_diff_ci(daily_ic(pd.read_csv(path)), base_ic)
             rows.append({"model": model, "variant": variant, "vs": "base", **d})
+        prices = _ic(stage, model, "prices")  # post-hoc ablation: what the SEC features add
+        if prices is not None:
+            rows.append({"model": model, "variant": "base", "vs": "prices", **ic_diff_ci(base_ic, prices)})
         for reader, trained in TEST_SWAP.items():
             swap = _ic(stage, model, f"swap+{reader}")
             if swap is None:

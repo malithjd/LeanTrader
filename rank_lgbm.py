@@ -22,6 +22,7 @@ Usage:
     python rank_lgbm.py --drop-covid                 # robustness run
     python rank_lgbm.py --test [--news-model ...] [--drop-covid]   # ONE time, Tue Nov 24
     python rank_lgbm.py --test --news-model llama32_3b_ft --swap-news gpt_oss_20b
+    python rank_lgbm.py --no-sec [--test]   # post-hoc ablation: price factors only (Dec 5, 2026)
 """
 
 from __future__ import annotations
@@ -137,6 +138,8 @@ def main() -> None:
     ap.add_argument("--test", action="store_true", help="the single test run, 2025 on, saved config")
     ap.add_argument("--swap-news", default=None,
                     help="test only: predict with this test-only reader's news (walkforward.TEST_SWAP)")
+    ap.add_argument("--no-sec", action="store_true",
+                    help="price factors only, no SEC columns (post-hoc ablation, variant 'prices')")
     ap.add_argument("--skip-gate", action="store_true", help="tests only")
     args = ap.parse_args()
 
@@ -144,8 +147,8 @@ def main() -> None:
     check_swap(args.news_model, args.swap_news, args.test)
     if not args.skip_gate:
         run_gate()
-    variant = variant_name(args.news_model)  # the trained ranker's config
-    feats = feature_cols(args.news_model)
+    variant = variant_name(args.news_model, no_sec=args.no_sec)  # the trained ranker's config
+    feats = feature_cols(args.news_model, args.no_sec)
     table = load_table(args.news_model)
     pred_table = swap_news(table, load_table(args.swap_news)) if args.swap_news else None
     run = "nocovid" if args.drop_covid else "main"
@@ -165,7 +168,7 @@ def main() -> None:
         preds, boosters = run_folds(table, make_folds(table["date"], VAL_YEARS), feats, cfg)
         stage = "val"
 
-    variant = variant_name(args.news_model, args.swap_news)  # the name results are saved under
+    variant = variant_name(args.news_model, args.swap_news, args.no_sec)  # the name results are saved under
     out = evaluate_and_save(preds, stage, MODEL, variant, run)
     importance(boosters, feats).to_csv(RESULTS / f"importance_{stage}_{MODEL}_{variant}_{run}.csv", index=False)
     print(out["ic"].round(4).to_string(index=False))

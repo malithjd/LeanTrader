@@ -54,15 +54,22 @@ NEWS_FEATURES = list(NEWS_COLS)
 TEST_SWAP = {"gpt_oss_20b": "llama32_3b_ft"}
 
 
-def feature_cols(news_model: str | None) -> list[str]:
-    """Baseline features, plus the news block when a news model is named."""
-    cols = BASE_FEATURES + (NEWS_FEATURES if news_model else [])
+def feature_cols(news_model: str | None, no_sec: bool = False) -> list[str]:
+    """Baseline features, plus the news block when a news model is named.
+    no_sec: price factors only (the post-hoc "prices" ablation; docs/decisions.md)."""
+    if no_sec and news_model:
+        raise SystemExit("--no-sec is the prices-only ablation: it takes no --news-model")
+    base = list(FACTOR_COLS) if no_sec else BASE_FEATURES
+    cols = base + (NEWS_FEATURES if news_model else [])
     assert not set(cols) & set(LABEL_COLS), "a label column slipped into the features"
     return cols
 
 
-def variant_name(news_model: str | None, swap_news: str | None = None) -> str:
-    """base, base+<news model>, or swap+<test-only reader> (the swap run's own name)."""
+def variant_name(news_model: str | None, swap_news: str | None = None, no_sec: bool = False) -> str:
+    """base, base+<news model>, swap+<test-only reader> (the swap run's own name), or
+    prices (price factors only, no SEC: the post-hoc ablation)."""
+    if no_sec:
+        return "prices"
     if swap_news:
         return f"swap+{swap_news}"
     return f"base+{news_model}" if news_model else "base"
