@@ -2,6 +2,20 @@
 
 Changes to how the pipeline runs that the spec doesn't spell out, with the reason for each. Newest first.
 
+## 2026-12-05: post-hoc "prices only" ablation, LightGBM only (MJ)
+
+**What changed**
+- `walkforward.py`: `feature_cols(..., no_sec=True)` returns the price factors only, without the 12 SEC columns. `variant_name(..., no_sec=True)` names the variant `prices`. It can't be combined with a news model.
+- `rank_lgbm.py`: a new option, `--no-sec`. It tunes on 2022–2024 as usual, then `--test --no-sec` runs it once on the test period.
+- `compare.py`: a row `base` vs `prices`, which shows the change in Rank IC from adding the SEC features, with its 95% interval.
+- `tests/test_rankers.py`: a test that the variant has no SEC columns and refuses a news model.
+
+**Why:** the baseline is prices + SEC, so the results never showed what the SEC filing features add on their own. This ablation answers that. It uses LightGBM only, the main ranker, which keeps it to about 15 minutes.
+
+**When and how to report it:** it was added on Dec 5, *after* the single test run of Dec 4 had been seen. It isn't one of the spec's planned variants. The report must call it a post-hoc ablation. It was tuned on validation only and run on the test period once, like every other variant. No earlier result changes.
+
+**Impact on others:** none.
+
 ## 2026-12-04: gpt-oss-20B is a test-time swap, not its own ranker (MJ)
 
 **What changed**
