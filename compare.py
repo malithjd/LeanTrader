@@ -4,6 +4,10 @@ Also: LSTM vs GRU on the baseline features (does the recurrent cell matter?).
 Owner: MJ. Spec: "Evals -> Ranking": change vs factors-only with a 95% block-bootstrap
 interval (20-day blocks).
 
+Test-time swaps (variant swap+<reader>, test run only; see walkforward.TEST_SWAP and
+docs/decisions.md) are compared with the baseline and with the ranker they were swapped
+into, so the second row is "what the bigger reader adds" on the same trained ranker.
+
 Reads data/results/preds_{stage}_{model}_{variant}.csv and writes
 data/results/compare_{stage}.csv: one row per (model, variant) vs (model, base).
 
@@ -19,7 +23,7 @@ import argparse
 import pandas as pd
 
 from metrics import bootstrap_ci, daily_ic, ic_diff_ci
-from walkforward import INTERIM, RESULTS
+from walkforward import INTERIM, RESULTS, TEST_SWAP
 
 
 def _ic(stage: str, model: str, variant: str) -> pd.Series | None:
@@ -44,6 +48,16 @@ def compare(stage: str) -> pd.DataFrame:
                 continue
             d = ic_diff_ci(daily_ic(pd.read_csv(path)), base_ic)
             rows.append({"model": model, "variant": variant, "vs": "base", **d})
+        for reader, trained in TEST_SWAP.items():
+            swap = _ic(stage, model, f"swap+{reader}")
+            if swap is None:
+                continue
+            rows.append({"model": model, "variant": f"swap+{reader}", "vs": "base",
+                         **ic_diff_ci(swap, base_ic)})
+            own = _ic(stage, model, f"base+{trained}")
+            if own is not None:
+                rows.append({"model": model, "variant": f"swap+{reader}", "vs": f"base+{trained}",
+                             **ic_diff_ci(swap, own)})
     out = pd.DataFrame(rows)
     out.to_csv(RESULTS / f"compare_{stage}.csv", index=False)
     return out

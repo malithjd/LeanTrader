@@ -12,12 +12,16 @@ What it does
     3. Saves validation predictions, Rank IC and backtest tables (evaluate.py).
     --drop-covid reruns the saved config with Feb-Jun 2020 removed from training.
     --test is the single test run (2025 on) with the saved config; it never re-tunes.
+    --swap-news gpt_oss_20b (test only, with --news-model llama32_3b_ft): trains exactly the
+       fine-tuned 3B ranker, then predicts with gpt-oss-20B's news columns from 2025 on.
+       Saved as variant swap+gpt_oss_20b. Why: walkforward.py, docs/decisions.md.
 
 Usage:
     python rank_lgbm.py                              # baseline: factors + SEC
     python rank_lgbm.py --news-model finbert         # baseline + FinBERT news
     python rank_lgbm.py --drop-covid                 # robustness run
     python rank_lgbm.py --test [--news-model ...] [--drop-covid]   # ONE time, Tue Nov 24
+    python rank_lgbm.py --test --news-model llama32_3b_ft --swap-news gpt_oss_20b
 """
 
 from __future__ import annotations
@@ -33,8 +37,8 @@ import pandas as pd
 
 from evaluate import evaluate_and_save
 from metrics import daily_ic
-from walkforward import (RESULTS, TARGET, TEST_YEARS, VAL_YEARS, feature_cols, load_table,
-                         make_folds, run_gate, variant_name)
+from walkforward import (RESULTS, TARGET, TEST_YEARS, VAL_YEARS, check_swap, check_trainable,
+                         feature_cols, load_table, make_folds, run_gate, swap_news, variant_name)
 
 MODEL = "lgbm"
 N_BUCKETS = 20
@@ -57,10 +61,13 @@ def buckets(t: pd.DataFrame) -> pd.Series:
     return np.minimum((pct * N_BUCKETS).astype(int), N_BUCKETS - 1)
 
 
-def fit_predict(table: pd.DataFrame, fold, feats: list[str], cfg: dict) -> pd.DataFrame:
+def fit_predict(table: pd.DataFrame, fold, feats: list[str], cfg: dict,
+                pred_table: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Train on table's fold.train_dates; predict fold.pred_dates from pred_table (default: table)."""
     train = table[table["date"].isin(set(fold.train_dates))].dropna(subset=[TARGET])
     train = train.sort_values(["date", "ticker"])
-    pred = table[table["date"].isin(set(fold.pred_dates))].copy()
+    src = table if pred_table is None else pred_table
+    pred = src[src["date"].isin(set(fold.pred_dates))].copy()
     params = {**BASE_PARAMS, **{k: v for k, v in cfg.items() if k != "n_estimators"}}
     if cfg["objective"] == "lambdarank":
         params.update({"metric": "ndcg", "label_gain": list(range(N_BUCKETS))})
@@ -74,10 +81,10 @@ def fit_predict(table: pd.DataFrame, fold, feats: list[str], cfg: dict) -> pd.Da
     return pred[["date", "ticker", "sector", "fold", "score", TARGET]], booster
 
 
-def run_folds(table, folds, feats, cfg) -> tuple[pd.DataFrame, list]:
+def run_folds(table, folds, feats, cfg, pred_table=None) -> tuple[pd.DataFrame, list]:
     parts, boosters = [], []
     for f in folds:
-        p, b = fit_predict(table, f, feats, cfg)
+        p, b = fit_predict(table, f, feats, cfg, pred_table)
         parts.append(p)
         boosters.append(b)
     return pd.concat(parts, ignore_index=True), boosters
@@ -128,21 +135,26 @@ def main() -> None:
     ap.add_argument("--news-model", default=None, help="add this model's news features (news_daily.csv)")
     ap.add_argument("--drop-covid", action="store_true", help="drop Feb-Jun 2020 from training")
     ap.add_argument("--test", action="store_true", help="the single test run, 2025 on, saved config")
+    ap.add_argument("--swap-news", default=None,
+                    help="test only: predict with this test-only reader's news (walkforward.TEST_SWAP)")
     ap.add_argument("--skip-gate", action="store_true", help="tests only")
     args = ap.parse_args()
 
+    check_trainable(args.news_model)
+    check_swap(args.news_model, args.swap_news, args.test)
     if not args.skip_gate:
         run_gate()
-    variant = variant_name(args.news_model)
+    variant = variant_name(args.news_model)  # the trained ranker's config
     feats = feature_cols(args.news_model)
     table = load_table(args.news_model)
+    pred_table = swap_news(table, load_table(args.swap_news)) if args.swap_news else None
     run = "nocovid" if args.drop_covid else "main"
     print(f"{MODEL} {variant} run={run}: {len(table):,} rows, {len(feats)} features")
 
     if args.test:
         cfg = load_cfg(variant)
         folds = make_folds(table["date"], TEST_YEARS, drop_covid=args.drop_covid, allow_test=True)
-        preds, boosters = run_folds(table, folds, feats, cfg)
+        preds, boosters = run_folds(table, folds, feats, cfg, pred_table)
         stage = "test"
     elif args.drop_covid:
         cfg = load_cfg(variant)
@@ -153,6 +165,7 @@ def main() -> None:
         preds, boosters = run_folds(table, make_folds(table["date"], VAL_YEARS), feats, cfg)
         stage = "val"
 
+    variant = variant_name(args.news_model, args.swap_news)  # the name results are saved under
     out = evaluate_and_save(preds, stage, MODEL, variant, run)
     importance(boosters, feats).to_csv(RESULTS / f"importance_{stage}_{MODEL}_{variant}_{run}.csv", index=False)
     print(out["ic"].round(4).to_string(index=False))
