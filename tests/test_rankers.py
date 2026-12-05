@@ -196,3 +196,38 @@ def test_gru_learns_a_planted_signal():
     root = Path(__file__).resolve().parent.parent
     r = subprocess.run([sys.executable, "-c", GRU_SCRIPT], cwd=root, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
+
+
+# ------------------------------------------------------------------ test-only readers (swap)
+def _news_table(fill: float) -> pd.DataFrame:
+    from walkforward import NEWS_FEATURES
+    days = ["2024-12-30", "2024-12-31", "2025-01-02", "2025-01-03"]
+    rows = [{"date": d, "ticker": t, **{c: fill for c in NEWS_FEATURES}} for d in days for t in ["A", "B"]]
+    return pd.DataFrame(rows)
+
+
+def test_swap_news_only_from_test_start():
+    from walkforward import NEWS_FEATURES, TEST_START, swap_news
+    out = swap_news(_news_table(1.0), _news_table(2.0))
+    late = out["date"] >= TEST_START
+    assert (out.loc[late, NEWS_FEATURES] == 2.0).all().all()   # test period: swapped reader
+    assert (out.loc[~late, NEWS_FEATURES] == 1.0).all().all()  # before: the trained reader
+
+
+def test_swap_news_needs_same_rows():
+    from walkforward import swap_news
+    with pytest.raises(ValueError):
+        swap_news(_news_table(1.0), _news_table(2.0).iloc[:-1])
+
+
+def test_test_only_reader_never_trains():
+    from walkforward import TEST_SWAP, check_swap, check_trainable
+    for reader, trained in TEST_SWAP.items():
+        with pytest.raises(SystemExit):
+            check_trainable(reader)
+        with pytest.raises(SystemExit):
+            check_swap(trained, reader, test=False)   # swap only in the test run
+        with pytest.raises(SystemExit):
+            check_swap("finbert", reader, test=True)  # only into the ranker TEST_SWAP names
+        check_swap(trained, reader, test=True)
+    check_trainable("llama32_3b_ft")
