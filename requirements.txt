@@ -5,8 +5,9 @@ numpy>=1.26
 # special closures such as Jan 9, 2025 and would shift decision dates.
 exchange_calendars>=4.13
 pytest>=8.0
-# pandas needs scipy for Spearman correlation (tests/test_rankers.py)
-scipy>=1.18
+# pandas needs scipy for Spearman correlation (tests/test_rankers.py).
+# 1.12, not the 1.18 MJ ran: 1.18 needs Python 3.12+, and CI tests 3.11.
+scipy>=1.12
 yfinance>=1.8
 requests>=2.34
 python-dotenv>=1.2
