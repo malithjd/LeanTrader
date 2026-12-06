@@ -1,6 +1,6 @@
 """Labels: the 5-day forward return the ranker predicts.
 
-Owner: MJ. Spec: product spec, "Derived tables" (labels.csv) and "The dating rule".
+Spec: product spec, "Derived tables" (labels.csv) and "The dating rule".
 
 Input:   data/interim/prices.csv
 Output:  data/interim/labels.csv  one row per (date, ticker) in prices.csv from 2018-01-01

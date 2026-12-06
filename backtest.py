@@ -1,6 +1,6 @@
 """Portfolio backtest: the spec's trading rules applied to any ranker's scores.
 
-Owner: MJ. Spec: product spec, "Rankers and trading" and "Evals -> Portfolio".
+Spec: product spec, "Rankers and trading" and "Evals -> Portfolio".
 
 Rules:
     - Rebalance weekly: decide after the close on the first trading day of each week (t),

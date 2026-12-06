@@ -8,14 +8,14 @@ Rule (product spec, "The dating rule"):
 Calendar:
     NYSE sessions from `exchange_calendars` (XNYS). A test
     (tests/test_calendar_vs_prices.py) checks that these sessions match the
-    dates in data/interim/prices.csv once Bereket's prices exist.
+    dates in data/interim/prices.csv once prices.csv exists.
 
 Usage:
     from dating import decision_date
     news["decision_date"] = decision_date(news["published_utc"])   # a column
     decision_date("2024-05-01T19:59:00Z")                           # one value
 
-Do not write your own version of this rule. If something looks wrong, tell MJ.
+Do not write your own version of this rule. If something looks wrong, open an issue.
 """
 
 from __future__ import annotations

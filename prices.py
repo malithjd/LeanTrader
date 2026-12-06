@@ -1,6 +1,6 @@
 """Pull daily OHLCV for the LeanTrader universe and the SPY benchmark.
 
-Owner: Bereket. Spec: product spec, "Prices — Bereket".
+Spec: product spec, "Prices".
 
 Output:
     data/interim/prices.csv          one row per (date, ticker), 2017-01-01 to today

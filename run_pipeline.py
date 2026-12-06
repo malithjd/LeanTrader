@@ -1,9 +1,8 @@
 """One command from news scores to ranker results. Rerun it whenever news changes.
 
-Owner: MJ.
 
 Steps
-    1. news_daily.py (Nati), if it exists and news_scores.csv exists: scores -> stock-day features
+    1. news_daily.py, if it exists and news_scores.csv exists: scores -> stock-day features
     2. merge.py: rebuild model_table.csv
     3. Leakage gate (tests/test_model_table.py); stops here if it fails
     4. rank_lgbm.py, rank_gru.py (GRU) and rank_gru.py --cell lstm (LSTM comparison):

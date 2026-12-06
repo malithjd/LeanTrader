@@ -1,4 +1,4 @@
-"""Tests for the prices and benchmark tables (product spec, "Prices — Bereket").
+"""Tests for the prices and benchmark tables (product spec, "Prices").
 
 Skipped until data/interim/prices.csv exists on the machine running the tests;
 the data is shared via the team folder, not committed.

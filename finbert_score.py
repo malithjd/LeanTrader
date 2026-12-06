@@ -1,13 +1,13 @@
 """Score every kept news row with FinBERT (ProsusAI/finbert).
 
-Owner: Bereket. Spec: product spec, Task 3 (news_scores.csv, model = 'finbert').
+Spec: product spec, Task 3 (news_scores.csv, model = 'finbert').
 
 FinBERT is a 3-class sentiment classifier (positive / negative / neutral).
 Per the spec: FinBERT fills `sentiment` and `confidence` only; `event_type`
 is left empty and `relevant` is forced to 1.
 
 Input:
-    data/interim/news_clean.csv  (Nati's table; only keep == 1 rows are scored)
+    data/interim/news_clean.csv  (news.py; only keep == 1 rows are scored)
 
 Outputs:
     data/interim/news_scores.csv  one row per (news_id, ticker, model='finbert'),
@@ -59,7 +59,7 @@ COST_COLS = [
 def _load_news(path: Path, limit: int | None) -> pd.DataFrame:
     if not path.exists():
         raise SystemExit(
-            f"{path} not found. Waiting on Nati's news_clean.csv "
+            f"{path} not found. Waiting on news_clean.csv "
             "(spec: Task 'Pull Alpaca news ... first cut').")
     df = pd.read_csv(path)
     missing = {"news_id", "ticker", "title", "summary", "keep"} - set(df.columns)
