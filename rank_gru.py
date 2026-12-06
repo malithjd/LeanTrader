@@ -1,6 +1,6 @@
 """GRU ranker (and LSTM for comparison): reads each stock's last 60 trading days of features.
 
-Owner: MJ. Spec: product spec, "Rankers and trading" (GRU over a 60-day window, same
+Spec: product spec, "Rankers and trading" (GRU over a 60-day window, same
 walk-forward setup as LightGBM). --cell lstm swaps the GRU for an LSTM with everything
 else identical (features, loss, folds, seeds, grid), so the two differ only in the cell.
 

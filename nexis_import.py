@@ -1,5 +1,5 @@
 """
-Nexis Uni exports -> an external news batch for `python news.py add-external` (MJ, Nov 2026).
+Nexis Uni exports -> an external news batch for `python news.py add-external` (Nov 2026).
 
 Nexis Uni (via Fordham) bulk downloads come as DOCX: one file per article, a folder of them,
 a zip of them, or one combined "Files (N).DOCX". This script reads any of those, keeps only

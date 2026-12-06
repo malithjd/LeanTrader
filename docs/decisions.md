@@ -2,7 +2,7 @@
 
 Changes to how the pipeline runs that the spec doesn't spell out, with the reason for each. Newest first.
 
-## 2026-12-05: post-hoc "prices only" ablation, LightGBM only (MJ)
+## 2026-12-05: post-hoc "prices only" ablation, LightGBM only
 
 **What changed**
 - `walkforward.py`: `feature_cols(..., no_sec=True)` returns the price factors only, without the 12 SEC columns. `variant_name(..., no_sec=True)` names the variant `prices`. It can't be combined with a news model.
@@ -16,7 +16,7 @@ Changes to how the pipeline runs that the spec doesn't spell out, with the reaso
 
 **Impact on others:** none.
 
-## 2026-12-04: gpt-oss-20B is a test-time swap, not its own ranker (MJ)
+## 2026-12-04: gpt-oss-20B is a test-time swap, not its own ranker
 
 **What changed**
 - `walkforward.py`: `TEST_SWAP = {"gpt_oss_20b": "llama32_3b_ft"}` marks gpt-oss-20B as a test-only reader. A ranker can't train on it: `check_trainable` refuses. `swap_news()` builds the table the swap run predicts on.
@@ -36,7 +36,7 @@ Changes to how the pipeline runs that the spec doesn't spell out, with the reaso
 
 **Impact on others:** none. No change to `news_scores.csv`, `news_daily.csv`, `eval_agreement.csv` or the cost logs. Nobody reruns anything.
 
-## 2026-12-04: `is_news_available` goes into the model table (MJ)
+## 2026-12-04: `is_news_available` goes into the model table
 
 **What changed:** `merge.py` adds `is_news_available` to the news columns, right after `has_news` (spec order). A stock-day with no `news_daily` row gets 0. `compare.py` adds the spec's news-availability eval in `data/results/news_availability_{stage}.csv`:
 - the share of flagged stock-days by year
@@ -45,6 +45,6 @@ Changes to how the pipeline runs that the spec doesn't spell out, with the reaso
 
 `requirements.txt` adds `scipy>=1.18`, since pandas' Spearman in `tests/test_rankers.py` needs it.
 
-**Why:** Nati's `news_daily.py` (PR #18) writes the flag, but the model table dropped it. Without it, the rankers can't tell a coverage gap (most of 2024: 27% flagged) from a quiet news day. The spec lists this as an open item for MJ.
+**Why:** `news_daily.py` (PR #18) writes the flag, but the model table dropped it. Without it, the rankers can't tell a coverage gap (most of 2024: 27% flagged) from a quiet news day. The spec lists this as an open item.
 
 **Impact on others:** none. Only the model table, the rankers and the evals read it.

@@ -1,6 +1,6 @@
 """Score a ranker's predictions the same way for every model and variant.
 
-Owner: MJ. Used by rank_lgbm.py, rank_gru.py and compare.py.
+Used by rank_lgbm.py, rank_gru.py and compare.py.
 
 Inputs: a predictions frame (date, ticker, score, fwd_ret_5d_rel, sector, fold).
 Outputs (data/results/):

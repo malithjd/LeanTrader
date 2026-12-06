@@ -1,4 +1,4 @@
-"""Tests for the SEC tables (product spec, "SEC filings — Malith").
+"""Tests for the SEC tables (product spec, "SEC filings").
 
 Part 1 runs everywhere (no network): sec_edgar's logic on a small fake SEC response.
 Part 2 checks the real CSVs and is skipped until data/interim/sec_*.csv exist.

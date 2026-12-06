@@ -1,6 +1,6 @@
 """LightGBM ranker: the main model on the stock-day feature table.
 
-Owner: MJ. Spec: product spec, "Rankers and trading", "Evals -> Ranking / Portfolio / Robustness".
+Spec: product spec, "Rankers and trading", "Evals -> Ranking / Portfolio / Robustness".
 
 What it does
     1. Runs the leakage gate (tests/test_model_table.py). Nothing trains if it fails.

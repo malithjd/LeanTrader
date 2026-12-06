@@ -1,6 +1,6 @@
 """The trading calendar in dating.py must match the dates in prices.csv.
 
-Skipped until Bereket's data/interim/prices.csv exists on your machine.
+Skipped until data/interim/prices.csv exists on your machine.
 """
 
 from pathlib import Path

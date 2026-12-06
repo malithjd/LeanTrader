@@ -40,7 +40,7 @@ def _random_news(seed, n=50):
                   for _ in range(n)])
 
 
-# ---- the leakage test MJ asked for -------------------------------------------------------
+# ---- leakage test -----------------------------------------------------------------------
 
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_flag_ignores_day_t_and_later(seed):

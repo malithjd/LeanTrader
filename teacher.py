@@ -1,5 +1,5 @@
 """
-LeanTrader teacher labels (Nati) -- spec "teacher_labels.csv".
+LeanTrader teacher labels -- spec "teacher_labels.csv".
 
 Three steps, run from the repo root:
   python teacher.py sample                       # pick the 6,000 rows -> data/interim/teacher_sample.csv
@@ -213,7 +213,7 @@ def cmd_finalize(args):
     hand = hand[["news_id", "ticker", "company", "split", "title", "summary", "relevant",
                  "event_type", "sentiment", "confidence", "rationale"]].copy()
     for col in ["ok_relevant", "ok_event_type", "ok_sentiment", "tag_wrong", "note"]:
-        hand[col] = ""                                    # Nati fills these in by hand
+        hand[col] = ""                                    # filled in by hand
     if HAND_CHECK.exists() and not args.force:
         print(f"{HAND_CHECK} exists, not overwritten (your notes are safe; --force to redo)")
     else:

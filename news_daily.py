@@ -1,6 +1,6 @@
 """Turn per-article news scores into one row per (date, ticker, model).
 
-Owner: Nati. Spec: product spec, "news_daily.csv", plus MJ's is_news_available
+Spec: product spec, "news_daily.csv", plus the is_news_available
 change (team chat, 2026-11-27).
 
 Inputs (data/interim/):

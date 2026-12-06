@@ -1,12 +1,12 @@
 """Merge every source into the stock-day table the rankers train on.
 
-Owner: MJ. Spec: product spec, "model_table.csv (MJ)" and "Evals -> Leakage gate".
+Spec: product spec, "model_table.csv" and "Evals -> Leakage gate".
 
 Inputs (data/interim/):
     prices.csv       the grid: every (date, ticker) row from 2018-01-01
     factors.csv      factors.py
     sec_daily.csv    sec_edgar.py            missing -> 0 (days_since_* -> 90, the cap)
-    news_daily.csv   Nati's news_daily.py    optional; one --news-model is used.
+    news_daily.csv   news_daily.py           optional; one --news-model is used.
                      No file or no row -> has_news = 0, counts 0, sentiment empty.
     labels.csv       labels.py
     configs/universe.csv for sector

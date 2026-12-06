@@ -1,6 +1,6 @@
 """Score news with any of the LeanTrader LLMs through the SHARED prompt and schema.
 
-Owner: Bereket. Spec: product spec, "LLM scoring harness" (Task 4).
+Spec: product spec, "LLM scoring harness" (Task 4).
 
 Every text model reads the identical system prompt (news_prompt.SYSTEM_PROMPT) and
 returns the identical JSON schema (news_prompt.STUDENT_SCHEMA), so agreement and
@@ -8,7 +8,7 @@ Rank-IC comparisons between models are apples-to-apples.
 
 Supported models (pass with --model):
     llama32_3b_zs    meta-llama/Llama-3.2-3B-Instruct          zero-shot baseline
-    llama32_3b_ft    Llama-3.2-3B-Instruct + LoRA adapter      Bereket's fine-tune
+    llama32_3b_ft    Llama-3.2-3B-Instruct + LoRA adapter      the team's fine-tune
     gpt_oss_20b      openai/gpt-oss-20b                        benchmark zero-shot
     olmo3_7b_think   allenai/Olmo-3-7B-Think                   benchmark zero-shot
     qwen_tiny        Qwen/Qwen2.5-0.5B-Instruct                for the smoke test only
@@ -41,7 +41,7 @@ Usage:
     python score_news.py --model olmo3_7b_think  --limit 50
     python score_news.py --model llama32_3b_ft   --limit 50 --adapter path/to/lora
 
-    # Benchmarks on the 2,000 eval rows (Nati), on a rented GPU:
+    # Benchmarks on the 2,000 eval rows, on a rented GPU:
     python score_news.py --model llama32_3b_zs  --eval-set --backend vllm --gpu-hourly-usd 0.80
     python score_news.py --model gpt_oss_20b    --eval-set --backend vllm --gpu-hourly-usd 0.80
     python score_news.py --model olmo3_7b_think --eval-set --backend vllm --gpu-hourly-usd 0.80
