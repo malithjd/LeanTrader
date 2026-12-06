@@ -1,9 +1,9 @@
 """Compute agreement metrics between a scored model and the teacher labels.
 
-Owner: Bereket. Spec: product spec, Task 5 (QLoRA agreement on 2023 check set).
+Spec: product spec, Task 5 (QLoRA agreement on 2023 check set).
 
 Reads:
-    data/interim/teacher_labels.csv   (ground truth, from Nati)
+    data/interim/teacher_labels.csv   (ground truth, from teacher.py)
     data/interim/news_scores.csv      (model predictions, filtered by --model)
 
 Writes a one-row summary to stdout and to eval_agreement.csv (one row per model and

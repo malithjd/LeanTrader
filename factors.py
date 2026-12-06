@@ -1,8 +1,8 @@
 """Price factors for the ranker: 8 features per (date, ticker), each ranked 0-1 within its date.
 
-Owner: MJ. Spec: product spec, "Derived tables" (factors.csv).
+Spec: product spec, "Derived tables" (factors.csv).
 
-Input:   data/interim/prices.csv   (Bereket)
+Input:   data/interim/prices.csv   (prices.py)
 Output:  data/interim/factors.csv  one row per (date, ticker) in prices.csv from 2018-01-01
 
 Columns:
@@ -133,7 +133,7 @@ def compute_factors(prices: pd.DataFrame, start: str | None = START) -> pd.DataF
 
 def load_prices(path: Path = PRICES_CSV) -> pd.DataFrame:
     if not path.exists():
-        raise SystemExit(f"{path} not found. Run prices.py or copy Bereket's file into data/interim/.")
+        raise SystemExit(f"{path} not found. Run prices.py or copy the shared prices.csv into data/interim/.")
     return pd.read_csv(path)
 
 

@@ -1,5 +1,5 @@
 """
-LeanTrader news pipeline (Nati) -- spec section "News", three sources.
+LeanTrader news pipeline -- spec section "News", three sources.
 
 Which source covers which dates (the team agreed to mix sources):
   FNSPID   2018-01-01 .. 2023-12-31   free Hugging Face dataset: Benzinga file (to Jun 2020)
@@ -7,7 +7,7 @@ Which source covers which dates (the team agreed to mix sources):
   (gap)    2024-01-01 .. ~Nov 2024     no free source reaches this
   Massive  ~Nov 2024   .. day before the first Alpaca article   (free plan: ~2 years back)
   Alpaca   first Alpaca article (~Apr 29 2026) .. now           (free plan: recent news only)
-  External 2018 .. Oct 2024, gap ticker-years mostly  (added by MJ, Nov 27 2026; see below)
+  External 2018 .. Oct 2024, gap ticker-years mostly  (added Nov 27 2026; see below)
 
 External gap-fill (any source other than fnspid / massive / alpaca):
   data/raw/external/*.csv brings the 179 ticker-years (2018 .. Oct 2024) that had fewer than
@@ -710,13 +710,13 @@ def cmd_add_external(args):
 
 def finalize(df: pd.DataFrame, uni: pd.DataFrame) -> None:
     """Dating, relevance, de-dup and daily cap; writes news_clean.csv and news_coverage.csv."""
-    from dating import decision_date  # MJ's shared function -- never write our own
+    from dating import decision_date  # the shared function -- never write our own
 
     df["summary"] = df["summary"].fillna("")
     dd =pd.to_datetime(pd.Series(list(decision_date(df["published"])), index=df.index))
     check = df["published"].sample(min(200, len(df)), random_state=0)   # safety check
     assert (pd.to_datetime(check.map(decision_date)) == dd[check.index]).all(), \
-        "decision_date gave different answers for a column vs single rows -- tell Nati/Claude"
+        "decision_date gave different answers for a column vs single rows -- please report this as a bug"
     df["decision_date"] = dd.dt.strftime("%Y-%m-%d")
 
     pats = {t: name_patterns(t, c) for t, c in zip(uni["ticker"], uni["company"])}

@@ -1,6 +1,6 @@
 """Pull SEC EDGAR filing events for the LeanTrader universe and build daily features.
 
-Owner: MJ. Spec: product spec, "SEC filings — Malith".
+Spec: product spec, "SEC filings".
 
 Output:
     data/interim/sec_events.csv   one row per (filing, ticker): 8-K, 8-K/A, 10-Q, 10-K

@@ -1,6 +1,6 @@
 """Cost per decision for every news reader, compared with TradingAgents.
 
-Owner: Nati. Spec: "Evals -> cost and speed". A decision is one stock on one day.
+Spec: "Evals -> cost and speed". A decision is one stock on one day.
 
 Reads:
     data/interim/cost_log.csv    one row per run (teacher labels, fine-tune, scoring runs,
@@ -16,8 +16,8 @@ Any other run with neither a GPU price nor an API bill can't be priced (e.g. a t
 logged without one). It is left out, with a note on screen.
 
 Runs of the same model, stage and owner are added up: total cost / total stock-days. So the
-five TradingAgents stock-days give one row, and the two gpt-oss runs (Nati's 2,000-article
-benchmark and Bereket's 2025-26 run for the ranker) stay separate rows.
+five TradingAgents stock-days give one row, and the two gpt-oss runs (the 2,000-article
+benchmark and the 2025-26 run for the ranker) stay separate rows.
 
 Two derived rows:
     the student "all in": teacher labels + fine-tune + scoring every article, over the

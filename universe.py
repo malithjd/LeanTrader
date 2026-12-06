@@ -20,7 +20,7 @@ Columns of configs/universe.csv:
                   until May 21, 2026), then map rows back to `ticker`.
 
 Usage:
-    python universe.py --email you@fordham.edu    # MJ: builds configs/universe.csv once
+    python universe.py --email you@fordham.edu    # builds configs/universe.csv once
     from universe import load_universe, tickers   # everyone else reads the CSV
 """
 
@@ -200,7 +200,7 @@ def build(email: str, out: Path = CSV_PATH) -> pd.DataFrame:
 def load_universe(path: Path = CSV_PATH) -> pd.DataFrame:
     """Read configs/universe.csv with every column as text (keeps CIK zeros)."""
     if not Path(path).exists():
-        raise FileNotFoundError(f"{path} not found. Pull the latest repo; MJ builds it with `python universe.py`.")
+        raise FileNotFoundError(f"{path} not found. Pull the latest repo, or build it with `python universe.py`.")
     return pd.read_csv(path, dtype=str, keep_default_na=False)
 
 

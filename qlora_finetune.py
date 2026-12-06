@@ -1,6 +1,6 @@
 """QLoRA fine-tune of Llama 3.2 3B Instruct on teacher labels.
 
-Owner: Bereket. Spec: product spec, Task 5 (QLoRA fine-tune of Llama 3.2 3B).
+Spec: product spec, Task 5 (QLoRA fine-tune of Llama 3.2 3B).
 
 Base model: unsloth/Llama-3.2-3B-Instruct  (weight-identical mirror of
 meta-llama/Llama-3.2-3B-Instruct; the official repo is gated, and Meta's approval

@@ -1,6 +1,6 @@
 """Walk-forward splits and feature sets shared by every ranker.
 
-Owner: MJ. Spec: product spec, "Rankers and trading" and "Evals -> Ranking".
+Spec: product spec, "Rankers and trading" and "Evals -> Ranking".
 
 Folds are calendar years. A fold for year Y trains on every labelled row from
 2018-01-01 up to the end of year Y-1 and predicts year Y:
@@ -15,7 +15,7 @@ are dropped from that fold's training rows.
 COVID-drop run (robustness): drop_covid=True removes Feb 1 - Jun 30 2020 from
 training rows only; predictions still cover every day of the fold.
 
-Test-only news readers (decided Dec 4, 2026, MJ; see docs/decisions.md): gpt-oss-20B
+Test-only news readers (decided Dec 4, 2026; see docs/decisions.md): gpt-oss-20B
 scored only the test-period news (Jan 2025 on), as the spec's stretch item says. A
 ranker trained on it would learn from 2018-2024 with no gpt-oss news at all, so its
 result would measure the setup, not the reader. Instead, TEST_SWAP maps each test-only
@@ -163,7 +163,7 @@ def load_table(news_model: str | None = None) -> pd.DataFrame:
 
         news_path = INTERIM / "news_daily.csv"
         if not news_path.exists():
-            raise SystemExit(f"{news_path} not found: news variants need Nati's news_daily.py output")
+            raise SystemExit(f"{news_path} not found: news variants need news_daily.py output")
         news = pd.read_csv(news_path)
         if news_model not in set(news["model"]):
             raise SystemExit(f"news_daily.csv has no rows for model {news_model!r}")

@@ -1,6 +1,6 @@
 """Ranking metrics: daily Rank IC, ICIR and block-bootstrap intervals.
 
-Owner: MJ. Spec: product spec, "Evals -> Ranking":
+Spec: product spec, "Evals -> Ranking":
     mean daily Rank IC (Spearman of prediction vs fwd_ret_5d_rel), ICIR, and the change vs
     factors-only with a 95% block-bootstrap interval (20-day blocks).
 

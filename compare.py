@@ -1,7 +1,7 @@
 """Does news help? Change in Rank IC of each news variant vs the baseline, same ranker.
 Also: LSTM vs GRU on the baseline features (does the recurrent cell matter?).
 
-Owner: MJ. Spec: "Evals -> Ranking": change vs factors-only with a 95% block-bootstrap
+Spec: "Evals -> Ranking": change vs factors-only with a 95% block-bootstrap
 interval (20-day blocks).
 
 Test-time swaps (variant swap+<reader>, test run only; see walkforward.TEST_SWAP and
