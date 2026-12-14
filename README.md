@@ -2,6 +2,8 @@
 
 **A small fine-tuned language model reads financial news to rank S&P 100 stocks, for under 1/7,800 of the cost of a multi-agent LLM trader.**
 
+**Access the fine-tuned Llama news reader:** [HuggingFace](https://huggingface.co/es299/llama32-3b-leantrader)
+
 [![tests](https://github.com/malithjd/LeanTrader/actions/workflows/tests.yml/badge.svg)](https://github.com/malithjd/LeanTrader/actions/workflows/tests.yml)
 
 LeanTrader tests two questions:
